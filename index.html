@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visingpack - Smart Production Scheduler</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon">V</div>
+                <h1>Visingpack</h1>
+            </div>
+        </div>
+        
+        <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Search projects, tasks, or customers..." class="search-input">
+        </div>
+        
+        <div class="header-right">
+            <button id="smartScheduleBtn" class="smart-schedule-btn">
+                <i class="fas fa-bolt"></i>
+                <span>Smart Schedule</span>
+            </button>
+            
+            <!-- NEW: Enhanced timeline controls -->
+            <div class="timeline-controls">
+                <button class="control-btn" id="zoomInBtn" title="Zoom In">
+                    <i class="fas fa-search-plus"></i>
+                </button>
+                <button class="control-btn" id="zoomOutBtn" title="Zoom Out">
+                    <i class="fas fa-search-minus"></i>
+                </button>
+                <button class="control-btn" id="fitToScreenBtn" title="Fit to Screen">
+                    <i class="fas fa-expand-arrows-alt"></i>
+                </button>
+                <button class="control-btn" id="goToTodayBtn" title="Go to Today">
+                    <i class="fas fa-crosshairs"></i>
+                </button>
+            </div>
+            
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="gantt">Gantt</button>
+                <button class="view-btn" data-view="kanban">Kanban</button>
+                <button class="view-btn" data-view="calendar">Calendar</button>
+            </div>
+            
+            <div class="header-icons">
+                <button class="icon-btn" id="filtersBtn" title="Filters">
+                    <i class="fas fa-filter"></i>
+                </button>
+                <button class="icon-btn" id="exportBtn" title="Export">
+                    <i class="fas fa-download"></i>
+                </button>
+                <button class="icon-btn" id="settingsBtn" title="Settings">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NEW: Quick filters bar -->
+    <div class="filters-bar" id="filtersBar">
+        <div class="filter-group">
+            <label>Priority:</label>
+            <select id="priorityFilter" class="filter-select">
+                <option value="">All</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Status:</label>
+            <select id="statusFilter" class="filter-select">
+                <option value="">All</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="delayed">Delayed</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Customer:</label>
+            <select id="customerFilter" class="filter-select">
+                <option value="">All Customers</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="btn-sm btn-secondary" id="clearFiltersBtn">Clear All</button>
+            <button class="btn-sm btn-primary" id="saveViewBtn">Save View</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Enhanced Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Production Stations</h2>
+                <button class="add-btn" id="addStationBtn">
+                    <i class="fas fa-plus"></i>
+                    <span>Add</span>
+                </button>
+            </div>
+            
+            <!-- NEW: Station metrics summary -->
+            <div class="stations-overview" id="stationsOverview">
+                <div class="overview-metric">
+                    <span class="metric-label">Active Tasks:</span>
+                    <span class="metric-value" id="totalActiveTasks">0</span>
+                </div>
+                <div class="overview-metric">
+                    <span class="metric-label">Utilization:</span>
+                    <span class="metric-value" id="avgUtilization">0%</span>
+                </div>
+            </div>
+            
+            <div class="stations-list" id="stationsList">
+                <!-- Stations will be populated by JavaScript -->
+            </div>
+
+            <!-- NEW: Smart insights panel -->
+            <div class="smart-insights" id="smartInsights">
+                <h3><i class="fas fa-lightbulb"></i>Smart Insights</h3>
+                <div class="insights-list" id="insightsList">
+                    <!-- Insights will be populated by JavaScript -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Enhanced Timeline Container -->
+        <main class="timeline-container" id="timelineContainer">
+            <!-- NEW: Timeline navigation and info bar -->
+            <div class="timeline-info-bar">
+                <div class="timeline-navigation">
+                    <button class="nav-btn" id="prevPeriodBtn">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="current-period" id="currentPeriodDisplay">
+                        2025 - 2029
+                    </div>
+                    <button class="nav-btn" id="nextPeriodBtn">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                
+                <div class="timeline-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Total Tasks:</span>
+                        <span class="stat-value" id="timelineTotalTasks">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">This Week:</span>
+                        <span class="stat-value" id="timelineThisWeek">0</span>
+                    </div>
+                    <div class="stat-item critical">
+                        <span class="stat-label">Critical:</span>
+                        <span class="stat-value" id="timelineCritical">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Timeline Header -->
+            <div class="timeline-header" id="timelineHeader">
+                <!-- Timeline header will be populated by JavaScript -->
+            </div>
+            
+            <!-- Enhanced Timeline Content with station rows -->
+            <div class="timeline-content-wrapper">
+                <div class="station-labels" id="stationLabels">
+                    <!-- Station labels will be populated by JavaScript -->
+                </div>
+                <div class="timeline-content" id="timelineContent">
+                    <!-- Timeline content will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Enhanced Today marker with time indicator -->
+            <div class="today-marker" id="todayMarker">
+                <div class="today-line"></div>
+                <div class="today-label">
+                    <div class="today-text">Today</div>
+                    <div class="today-time" id="todayTime">--:--</div>
+                </div>
+            </div>
+
+            <!-- NEW: Mini-map for large timelines -->
+            <div class="timeline-minimap" id="timelineMinimap">
+                <div class="minimap-content" id="minimapContent"></div>
+                <div class="minimap-viewport" id="minimapViewport"></div>
+            </div>
+        </main>
+
+        <!-- Weekly Schedule Container (unchanged) -->
+        <main class="weekly-container" id="weeklyContainer" style="display: none;">
+            <div class="weekly-header">
+                <div class="weekly-title">
+                    <div id="weeklyStationTitle" class="weekly-station-title">
+                        <div class="station-icon bg-purple-500">
+                            <i class="fas fa-layer-group"></i>
+                        </div>
+                        <span>Weekly Schedule - Station</span>
+                    </div>
+                    <p id="weeklyStationInfo" class="weekly-station-info">
+                        Station information will appear here
+                    </p>
+                </div>
+                
+                <div class="weekly-controls">
+                    <button class="back-btn" id="backToTimelineBtn">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Back to Timeline</span>
+                    </button>
+                    
+                    <div class="week-navigation">
+                        <button class="nav-btn" id="prevWeekBtn">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <div class="current-week" id="currentWeekDisplay">
+                            Week of Aug 4 - Aug 10, 2025
+                        </div>
+                        <button class="nav-btn" id="nextWeekBtn">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="weekly-schedule-content">
+                <div class="schedule-grid" id="weeklyScheduleGrid">
+                    <!-- Schedule grid will be populated by JavaScript -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Enhanced Smart Scheduler Modal -->
+    <div id="smartSchedulerModal" class="modal">
+        <div class="modal-content scheduler-modal">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <div class="title-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div>
+                        <h2>Smart Station Scheduler</h2>
+                        <p>AI-powered scheduling with real-time optimization</p>
+                    </div>
+                </div>
+                <button class="modal-close" id="closeSchedulerModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="scheduler-body">
+                <!-- Left Panel - Enhanced Configuration -->
+                <div class="scheduler-panel left-panel">
+                    <!-- NEW: Quick schedule options -->
+                    <div class="section">
+                        <h3><i class="fas fa-lightning"></i>Quick Actions</h3>
+                        <div class="quick-actions">
+                            <button class="quick-action-btn" data-action="optimize-current">
+                                <i class="fas fa-magic"></i>
+                                <span>Optimize Current Schedule</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="resolve-conflicts">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Resolve Conflicts</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="balance-workload">
+                                <i class="fas fa-balance-scale"></i>
+                                <span>Balance Workload</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Enhanced Mode Selection -->
+                    <div class="section">
+                        <h3><i class="fas fa-cog"></i>Scheduling Mode</h3>
+                        <div class="mode-selection">
+                            <button class="mode-btn active" data-mode="smart">
+                                <div class="mode-header">
+                                    <i class="fas fa-bolt"></i>
+                                    <span>Smart Mode</span>
+                                </div>
+                                <p>AI optimizes based on station characteristics and historical data</p>
+                            </button>
+                            <button class="mode-btn" data-mode="manual">
+                                <div class="mode-header">
+                                    <i class="fas fa-sliders-h"></i>
+                                    <span>Manual Mode</span>
+                                </div>
+                                <p>Full manual configuration with guided suggestions</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Station Selection -->
+                    <div class="section">
+                        <h3><i class="fas fa-industry"></i>Production Stations</h3>
+                        <div class="stations-config" id="stationsConfig">
+                            <!-- Station configs will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Enhanced Optimization Options -->
+                    <div class="section" id="smartOptions">
+                        <h3><i class="fas fa-sliders-h"></i>Optimization Parameters</h3>
+                        <div class="optimization-controls">
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <div>
+                                        <div class="slider-label">Priority Focus</div>
+                                        <div class="slider-desc">Emphasize high-priority tasks</div>
+                                    </div>
+                                    <div class="slider-value">40%</div>
+                                </div>
+                                <input type="range" class="slider" data-option="priority" min="0" max="100" value="40">
+                            </div>
+                            
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <div>
+                                        <div class="slider-label">Deadline Focus</div>
+                                        <div class="slider-desc">Meet delivery deadlines</div>
+                                    </div>
+                                    <div class="slider-value">30%</div>
+                                </div>
+                                <input type="range" class="slider" data-option="deadline" min="0" max="100" value="30">
+                            </div>
+                            
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <div>
+                                        <div class="slider-label">Efficiency Focus</div>
+                                        <div class="slider-desc">Maximize throughput and resource utilization</div>
+                                    </div>
+                                    <div class="slider-value">20%</div>
+                                </div>
+                                <input type="range" class="slider" data-option="efficiency" min="0" max="100" value="20">
+                            </div>
+                            
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <div>
+                                        <div class="slider-label">Quality Focus</div>
+                                        <div class="slider-desc">Optimize for quality output</div>
+                                    </div>
+                                    <div class="slider-value">10%</div>
+                                </div>
+                                <input type="range" class="slider" data-option="quality" min="0" max="100" value="10">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Advanced options -->
+                    <div class="section">
+                        <h3><i class="fas fa-cogs"></i>Advanced Options</h3>
+                        <div class="advanced-options">
+                            <div class="option-group">
+                                <label class="option-label">
+                                    <input type="checkbox" id="considerSetupTimes" checked>
+                                    <span>Consider setup times</span>
+                                </label>
+                            </div>
+                            <div class="option-group">
+                                <label class="option-label">
+                                    <input type="checkbox" id="minimizeChangeovers" checked>
+                                    <span>Minimize changeovers</span>
+                                </label>
+                            </div>
+                            <div class="option-group">
+                                <label class="option-label">
+                                    <input type="checkbox" id="respectSkillLevels">
+                                    <span>Respect skill requirements</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel - Results -->
+                <div class="scheduler-panel right-panel">
+                    <div id="schedulerResults">
+                        <!-- Initial State -->
+                        <div class="scheduler-state active" id="initialState">
+                            <div class="state-icon">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <h3>Ready for Smart Scheduling</h3>
+                            <p>Our AI will analyze your production environment and optimize accordingly.</p>
+                            
+                            <div class="smart-features">
+                                <h4>What makes this smart?</h4>
+                                <ul>
+                                    <li><i class="fas fa-print"></i> <strong>Offset:</strong> Color consistency & material efficiency optimization</li>
+                                    <li><i class="fas fa-industry"></i> <strong>GMC:</strong> High-volume continuous production focus</li>
+                                    <li><i class="fas fa-layer-group"></i> <strong>SCL:</strong> Quality control & batch optimization</li>
+                                    <li><i class="fas fa-cog"></i> <strong>Coating:</strong> Drying times & chemical efficiency</li>
+                                    <li><i class="fas fa-film"></i> <strong>OPP Laminate:</strong> Adhesion quality & waste reduction</li>
+                                </ul>
+                            </div>
+
+                            <button id="startSchedulingBtn" class="start-btn">
+                                <i class="fas fa-play"></i>
+                                <span>Start Smart Scheduling</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress State -->
+                        <div class="scheduler-state" id="progressState">
+                            <div class="progress-container">
+                                <div class="progress-spinner">
+                                    <div class="spinner"></div>
+                                </div>
+                                <h3>Optimizing Production Schedule...</h3>
+                                <p id="progressStep">Initializing...</p>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                                </div>
+                                <p class="progress-percent" id="progressPercent">0% complete</p>
+                            </div>
+                        </div>
+
+                        <!-- Results State -->
+                        <div class="scheduler-state" id="resultsState">
+                            <div class="results-header">
+                                <div class="success-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <h3>Smart Schedule Complete!</h3>
+                                <p>Optimized schedule generated with station-specific intelligence.</p>
+                            </div>
+
+                            <div class="overall-metrics" id="overallMetrics">
+                                <!-- Metrics will be populated by JavaScript -->
+                            </div>
+
+                            <div class="station-results" id="stationResults">
+                                <!-- Station results will be populated by JavaScript -->
+                            </div>
+
+                            <div class="recommendations" id="recommendations">
+                                <!-- Recommendations will be populated by JavaScript -->
+                            </div>
+
+                            <div class="action-buttons">
+                                <button class="apply-btn" id="applyScheduleBtn">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>Apply Smart Schedule</span>
+                                </button>
+                                <button class="retry-btn" id="retrySchedulingBtn">
+                                    <i class="fas fa-redo"></i>
+                                    <span>Retry with Different Settings</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Details Modal (unchanged structure, enhanced styling) -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content task-details-modal">
+            <div class="modal-header">
+                <div>
+                    <h3 id="taskModalTitle" style="display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 600;">
+                        <i class="fas fa-edit" style="color: #3b82f6; font-size: 1.25rem;"></i>
+                        Edit Task
+                    </h3>
+                    <p id="taskModalSubtitle" style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem;">Task ID: </p>
+                </div>
+                <button class="modal-close" id="closeTaskModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="task-form" style="flex: 1; overflow-y: auto; padding: 1rem;">
+                <!-- Task Summary Card -->
+                <div class="task-summary-card" id="taskSummaryCard">
+                    <div class="task-summary-header">
+                        <div class="task-summary-details">
+                            <h4 id="summaryWorkOrder">Work Order: </h4>
+                            <p id="summaryCustomer">Basic Task</p>
+                        </div>
+                        <div class="task-summary-meta">
+                            <span class="task-color-indicator" id="summaryColorIndicator"></span>
+                            <span id="summaryDuration">1h</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basic Information -->
+                <div class="section">
+                    <div class="section-header">
+                        <i class="fas fa-calendar"></i>
+                        <span>Basic Information</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Số WS *</label>
+                            <input type="text" id="taskWorkOrder" class="form-control" placeholder="Work order">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Task Name</label>
+                            <input type="text" id="taskName" class="form-control" placeholder="Task name">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" id="taskStartDate" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Start Hour</label>
+                            <input type="number" id="taskStartHour" class="form-control" min="0" max="23" value="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">TGSX</label>
+                            <input type="text" id="taskTGSX" class="form-control" placeholder="e.g., 2h">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Duration (Min)</label>
+                            <input type="number" id="taskDurationMinutes" class="form-control" min="1" value="60">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Duration (Days)</label>
+                            <input type="number" id="taskDurationDays" class="form-control" min="1" value="1">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Priority</label>
+                            <select id="taskPriority" class="form-control">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Color</label>
+                            <select id="taskColor" class="form-control">
+                                <option value="bg-indigo-500">Indigo</option>
+                                <option value="bg-blue-500">Blue</option>
+                                <option value="bg-purple-500">Purple</option>
+                                <option value="bg-orange-400">Orange</option>
+                                <option value="bg-cyan-400">Cyan</option>
+                                <option value="bg-green-500">Green</option>
+                                <option value="bg-red-500">Red</option>
+                                <option value="bg-pink-500">Pink</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer & Product Information -->
+                <div class="section" id="customerProductSection" style="display: none;">
+                    <div class="section-header">
+                        <i class="fas fa-user"></i>
+                        <span>Customer & Product</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Customer</label>
+                            <input type="text" id="taskCustomer" class="form-control" placeholder="Customer name">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Product Code</label>
+                            <input type="text" id="taskProductCode" class="form-control" placeholder="Product code">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Order Qty</label>
+                            <input type="text" id="taskOrderQty" class="form-control" placeholder="Order quantity">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Paper Qty</label>
+                            <input type="text" id="taskPaperQty" class="form-control" placeholder="Paper quantity">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">SM</label>
+                            <input type="text" id="taskSM" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Paper Type</label>
+                            <input type="text" id="taskPaperType" class="form-control" placeholder="Paper type">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Raw Data -->
+                <details style="margin-bottom: 0.5rem;">
+                    <summary style="cursor: pointer; font-size: 0.75rem; font-weight: 500; color: #6b7280; margin-bottom: 0.5rem;">
+                        📋 Raw Data
+                    </summary>
+                    <div class="raw-data-container">
+                        <pre class="raw-data-pre" id="taskRawData"></pre>
+                    </div>
+                </details>
+            </div>
+            
+            <div class="modal-footer">
+                <div class="footer-info">
+                    Modified: <span id="modifiedTime"></span>
+                </div>
+                <div class="footer-actions">
+                    <button class="btn btn-secondary" id="cancelTaskBtn">Cancel</button>
+                    <button class="btn btn-primary" id="saveTaskBtn">
+                        <i class="fas fa-save"></i>
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Day Summary Modal (unchanged) -->
+    <div id="daySummaryModal" class="modal">
+        <div class="modal-content day-modal">
+            <div class="modal-header">
+                <h3 id="dayModalTitle" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fas fa-calendar"></i>
+                    Day Summary
+                </h3>
+                <button class="modal-close" id="closeDayModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="day-summary" id="daySummaryContent">
+                <!-- Day summary content will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Station Modal (unchanged) -->
+    <div id="addStationModal" class="modal">
+        <div class="modal-content" style="width: 100%; max-width: 24rem;">
+            <div class="modal-header">
+                <h3>Add New Station</h3>
+                <button class="modal-close" id="closeAddStationModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div style="padding: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label">Station Name</label>
+                    <input type="text" id="newStationName" class="form-control" placeholder="Enter station name">
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <div></div>
+                <div class="footer-actions">
+                    <button class="btn btn-secondary" id="cancelAddStationBtn">Cancel</button>
+                    <button class="btn btn-primary" id="saveAddStationBtn">Add Station</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
